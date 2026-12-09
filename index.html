@@ -413,6 +413,7 @@ html.is-app [data-install]{display:none!important}
 .promo-d{display:block;font-size:12px;opacity:.85}
 .promo-t{flex:0 1 auto}
 .promo-a{flex:none;font-size:15px;color:var(--pink)}
+.vac-sec{font-family:var(--serif);font-weight:500;font-size:21px;margin:22px 18px 8px}
 .coffee{margin-top:26px;padding-top:20px;border-top:1px solid var(--line);text-align:center}
 .coffee p{font-family:var(--sans,inherit);font-size:14px;color:var(--ink-soft);margin:0 0 12px;line-height:1.5}
 .insta-wrap{display:flex;justify-content:flex-end;margin:12px 0 4px}
@@ -1207,12 +1208,14 @@ function renderResults() {
   if (F.soon) tags.push(['soon', '', 'Dernière chance']);
   if (F.theme && THEME_NOW) tags.push(['theme', '', THEME_NOW.label]);
   if (F.vac) tags.push(['vac', '', vacLabel()]);
-  return `<div class="v-head"><button class="icon-btn" data-back aria-label="Retour">${ICON.back}</button><h1>${list.length} sortie${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h1></div>
-  ${tags.length ? `<div class="active-filters">${tags.map(([k, v, l]) => `<button class="chip" aria-pressed="true" data-rm="${k}" data-v="${esc(v)}" aria-label="Retirer le filtre ${esc(l)}">${esc(l)} ✕</button>`).join('')}</div>` : ''}
+  // Bulle Vacances : les sorties cochées dans l'onglet Sorties + le programme de l'onglet Vacances, sur la même page
+  const vacOnly = F.vac && tags.length === 1;
+  const vacBlock = F.vac && VAC.length ? `<h2 class="vac-sec">Programmation spéciale vacances</h2><p class="v-sub">Les lieux qui proposent des activités et animations pour toute la famille pendant les vacances. Touchez « Voir » pour le programme et les réservations.</p>${vacGroupsHtml()}` : '';
+  return `<div class="v-head"><button class="icon-btn" data-back aria-label="Retour">${ICON.back}</button><h1>${vacOnly ? esc(vacLabel()) : `${list.length} sortie${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}`}</h1></div>
+  ${tags.length && !vacOnly ? `<div class="active-filters">${tags.map(([k, v, l]) => `<button class="chip" aria-pressed="true" data-rm="${k}" data-v="${esc(v)}" aria-label="Retirer le filtre ${esc(l)}">${esc(l)} ✕</button>`).join('')}</div>` : ''}
   ${F.vac ? promoHtml(VAC_PROMO) : ''}
-  ${F.vac && VAC.length ? `<p style="margin:0 18px 12px"><a class="d-map" href="#vacances">${ICON.bag}Voir aussi le programme spécial vacances</a></p>` : ''}
-  ${list.length ? sortBar() + rowCards(list)
-  : `<div class="empty-box"><p>Aucune sortie ne correspond à tous ces critères. Retirez un filtre pour voir plus d’idées.</p><button class="btn soft" data-go="#rechercher">Modifier la recherche</button></div>`}`;
+  ${list.length ? (vacBlock ? `<h2 class="vac-sec">Nos sorties pour les vacances</h2>` : '') + sortBar() + rowCards(list) + vacBlock
+  : vacBlock ? vacBlock : `<div class="empty-box"><p>Aucune sortie ne correspond à tous ces critères. Retirez un filtre pour voir plus d’idées.</p><button class="btn soft" data-go="#rechercher">Modifier la recherche</button></div>`}`;
 }
 
 function previewCount(q) {
@@ -1530,14 +1533,13 @@ function renderVacBubble() {
   const qb = document.querySelector('.q-vac'); if (!qb) return;
   const fromCol = SORTIES.some(x => x.vac && !x.pause);
   qb.hidden = !fromCol && !VAC.length;
-  if (fromCol) { qb.removeAttribute('data-go'); qb.dataset.quick = 'vac'; qb.querySelector('.q-l').textContent = vacLabel(); }
-  else { qb.removeAttribute('data-quick'); qb.dataset.go = '#vacances'; qb.querySelector('.q-l').textContent = 'Vacances scolaires'; }
+  qb.removeAttribute('data-go'); qb.dataset.quick = 'vac'; qb.querySelector('.q-l').textContent = vacLabel();
 }
 function renderVacBanner() {
   renderThemeBubble();
   renderVacBubble();
 }
-function renderVacances() {
+function vacGroupsHtml() {
   const cats = [...new Set(VAC.map(v => v.cat || ''))];
   const item = v => `<li class="vac-item">
       <div class="vac-txt"><h3>${esc(v.t)}</h3>${v.what ? `<p>${esc(v.what)}</p>` : ''}
@@ -1548,6 +1550,10 @@ function renderVacances() {
     const list = VAC.filter(v => (v.cat || '') === c);
     return `${c && cats.length > 1 ? `<h2 class="vac-cat">${esc(c)}</h2>` : ''}<ul class="vac-list">${list.map(item).join('')}</ul>`;
   }).join('');
+  return groups;
+}
+function renderVacances() {
+  const groups = vacGroupsHtml();
   return `<div class="v-head"><button class="icon-btn" data-back aria-label="Retour">${ICON.back}</button><h1>${esc(vacTitle())}</h1></div>
   ${VAC.length ? `<p class="v-sub">Les lieux qui ont une programmation spéciale pendant les vacances : activités et animations pour toute la famille. Touchez « Voir » pour le programme et les réservations.</p>
   ${groups}

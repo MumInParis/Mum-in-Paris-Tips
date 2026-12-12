@@ -397,7 +397,8 @@ html.is-app [data-install]{display:none!important}
 .coffee-mini strong{color:var(--pink);font-weight:600;white-space:nowrap}
 .cm-cup{font-size:22px;flex:none}
 #home-coffee{text-decoration:none}
-#we-sec{margin-top:22px}
+#we-sec,#new-sec{margin-top:22px}
+.rail.soon-rail .when.nw{background:#EFEBE4;color:#4a4a4a}
 .we-dates{margin:-6px 18px 10px;font-size:13px;color:var(--ink-soft)}
 .rail.soon-rail .when.we-0,.rail.soon-rail .when.we-1{background:#F6E1E4;color:#B0102A}
 .rail.soon-rail .when.we-2{background:#E4EEEA;color:#2F5D50}
@@ -559,6 +560,14 @@ html.is-app [data-install]{display:none!important}
   </div>
   <p class="we-dates" id="we-dates"></p>
   <div class="rail compact soon-rail we-rail" id="we-rail"></div>
+</section>
+
+<section aria-labelledby="new-t" id="new-sec" hidden>
+  <div class="sec-head">
+    <h2 id="new-t">Nos dernières trouvailles</h2>
+    <button class="see-all" data-go="#toutes">Tout voir</button>
+  </div>
+  <div class="rail compact soon-rail new-rail" id="new-rail"></div>
 </section>
 
 <section aria-labelledby="soon-t" id="soon-sec" hidden>
@@ -930,7 +939,20 @@ function renderWeekend() {
       <div class="body"><span class="when we-${weRank(s)}">${esc(WE_TXT[weRank(s)])}</span><h3>${esc(s.t)}</h3></div>
     </article>`).join('');
 }
+/* « Nos dernières trouvailles » : les 6 dernières lignes ajoutées au tableau */
+function renderNew() {
+  const sec = document.getElementById('new-sec'), box = document.getElementById('new-rail');
+  if (!sec || !box) return;
+  const list = SORTIES.filter(s => !s.pause).sort((a, b) => b.order - a.order).slice(0, 6);
+  sec.hidden = list.length < 3; if (sec.hidden) return;
+  box.innerHTML = list.map(s => `
+    <article class="card" tabindex="0" role="link" aria-label="Voir la fiche ${esc(s.t)}" data-open="${esc(s.id)}">
+      <div class="pic">${visual(s)}</div>
+      <div class="body"><span class="when nw">${esc(s.type || 'Nouveau')}</span><h3>${esc(s.t)}</h3></div>
+    </article>`).join('');
+}
 function renderSoon() {
+  renderNew();
   renderWeekend();
   const sec = document.getElementById('soon-sec'), box = document.getElementById('soon-rail');
   if (!sec || !box) return;
